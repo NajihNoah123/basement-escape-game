@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BASEMENT ESCAPE // ARCHIVE LAUNCHER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #040506;
+      --bg-panel: rgba(11, 13, 15, 0.88);
+      --rust-red: #b82923;
+      --crimson-glow: #ff2e24;
+      --amber-warn: #d4882a;
+      --steel-light: #dcd8ce;
+      --steel-dim: #73777c;
+      --border-grime: rgba(184, 41, 35, 0.35);
+      --scan-opacity: 0.38;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--steel-light);
+      font-family: 'Oswald', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ---------- ATMOSPHERIC BACKGROUND & TEXTURE ---------- */
+    #backdrop {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 75% 45%, rgba(120, 18, 14, 0.14) 0%, transparent 48%),
+        radial-gradient(ellipse at 20% 50%, rgba(18, 22, 26, 0.92) 0%, #030405 85%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 60px),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 60px);
+      z-index: 0;
+    }
+
+    /* Overhead flickering industrial light cone */
+    #light-cone {
+      position: fixed;
+      top: -15%;
+      right: 12%;
+      width: 55vw;
+      height: 120vh;
+      background: radial-gradient(ellipse at 50% 0%, rgba(212, 136, 42, 0.08) 0%, rgba(184, 41, 35, 0.03) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+      animation: lightFlicker 7s infinite;
+    }
+
+    @keyframes lightFlicker {
+      0%, 88%, 92%, 95%, 100% { opacity: 1; }
+      90% { opacity: 0.25; }
+      93% { opacity: 0.85; }
+      96% { opacity: 0.15; }
+    }
+
+    /* Floating dust motes canvas */
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* ---------- LURKING ENTITY IN THE SHADOWS (RIGHT SIDE) ---------- */
+    #shadow-entity {
+      position: fixed;
+      right: 8vw;
+      bottom: -4vh;
+      width: min(44vw, 520px);
+      height: 88vh;
+      pointer-events: none;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.92;
+      transition: transform 0.25s ease-out;
+    }
+
+    /* Gritty silhouette body */
+    .entity-silhouette {
+      position: relative;
+      width: 340px;
+      height: 620px;
+      background: radial-gradient(ellipse at 50% 25%, #090a0c 35%, #030304 75%, transparent 100%);
+      border-radius: 48% 48% 12% 12% / 32% 32% 15% 15%;
+      box-shadow: 0 0 80px 30px #020203;
+      filter: blur(1.5px);
+    }
+
+    .entity-head {
+      position: absolute;
+      top: 55px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 185px;
+      background: #050506;
+      border-radius: 46% 46% 42% 42%;
+      box-shadow: inset 0 -10px 25px rgba(184, 41, 35, 0.12), 0 0 35px #000;
+    }
+
+    /* Glowing predator eyes that track cursor */
+    .eye-socket {
+      position: absolute;
+      top: 72px;
+      width: 30px;
+      height: 16px;
+      background: #000;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow: 0 0 14px rgba(255, 46, 36, 0.45);
+    }
+    .eye-socket.left { left: 30px; transform: rotate(8deg); }
+    .eye-socket.right { right: 30px; transform: rotate(-8deg); }
+
+    .pupil {
+      position: absolute;
+      top: 3px;
+      left: 10px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--crimson-glow);
+      box-shadow: 0 0 10px #ff2e24, 0 0 22px #b82923;
+      transition: transform 0.08s linear;
+    }
+
+    /* Faint jagged grin in the dark */
+    .entity-grin {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 86px;
+      height: 22px;
+      border-bottom: 2px solid rgba(184, 41, 35, 0.32);
+      border-radius: 0 0 50% 50%;
+      box-shadow: 0 6px 14px rgba(184, 41, 35, 0.15);
+    }
+
+    /* ---------- VHS / CRT OVERLAYS ---------- */
+    #crt-scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      opacity: var(--scan-opacity);
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.65) 3px,
+        rgba(0, 0, 0, 0.65) 4px
+      );
+      animation: scanScroll 8s linear infinite;
+    }
+
+    @keyframes scanScroll {
+      from { background-position: 0 0; }
+      to { background-position: 0 80px; }
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 19;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.92) 100%);
+    }
+
+    /* Top VHS Camcorder HUD */
+    #vhs-hud {
+      position: fixed;
+      top: 24px;
+      left: 32px;
+      right: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(220, 216, 206, 0.72);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .rec-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--crimson-glow);
+      font-weight: bold;
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--crimson-glow);
+      box-shadow: 0 0 10px var(--crimson-glow);
+      animation: recBlink 1.2s steps(2, start) infinite;
+    }
+
+    @keyframes recBlink {
+      to { visibility: hidden; }
+    }
+
+    /* ---------- MAIN UI CONTAINER (LEFT-ALIGNED POPPY PLAYTIME STYLE) ---------- */
+    #ui-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 7vw;
+    }
+
+    /* Facility Warning Tag */
+    .facility-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(184, 41, 35, 0.14);
+      border-left: 4px solid var(--rust-red);
+      border-top: 1px solid rgba(184, 41, 35, 0.3);
+      border-right: 1px solid rgba(184, 41, 35, 0.3);
+      border-bottom: 1px solid rgba(184, 41, 35, 0.3);
+      padding: 6px 14px;
+      margin-bottom: 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: #e87a74;
+      width: fit-content;
+      text-transform: uppercase;
+    }
+
+    /* Main Title */
+    .game-title {
+      font-family: 'Bebas Neue', Impact, sans-serif;
+      font-size: clamp(64px, 9.5vw, 134px);
+      line-height: 0.88;
+      letter-spacing: 6px;
+      margin: 0 0 10px 0;
+      color: var(--steel-light);
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 3px 0 0 rgba(184, 41, 35, 0.45);
+      position: relative;
+    }
+
+    .game-title span {
+      display: block;
+      color: var(--rust-red);
+      text-shadow: 0 0 28px rgba(184, 41, 35, 0.5), 0 4px 18px #000;
+    }
+
+    .subtitle {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      letter-spacing: 2.5px;
+      color: var(--steel-dim);
+      margin: 0 0 38px 0;
+      max-width: 480px;
+    }
+
+    /* Primary Menu Buttons (Poppy Playtime Left Stack) */
+    .menu-nav {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      width: fit-content;
+    }
+
+    .menu-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--steel-light);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(34px, 4.2vw, 52px);
+      letter-spacing: 5px;
+      padding: 6px 24px 6px 0;
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.15s ease, transform 0.15s ease, text-shadow 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .menu-btn::before {
+      content: '▸';
+      font-size: 0.65em;
+      color: var(--rust-red);
+      opacity: 0;
+      transform: translateX(-14px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .menu-btn:hover, .menu-btn:focus-visible {
+      color: #ffffff;
+      transform: translateX(14px);
+      text-shadow: -2px 0 0 var(--crimson-glow), 2px 0 0 #26b8c9, 0 0 18px rgba(184, 41, 35, 0.6);
+      outline: none;
+    }
+
+    .menu-btn:hover::before, .menu-btn:focus-visible::before {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .menu-btn .btn-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--amber-warn);
+      border: 1px solid rgba(212, 136, 42, 0.4);
+      padding: 2px 7px;
+      background: rgba(212, 136, 42, 0.08);
+      vertical-align: middle;
+    }
+
+    /* ---------- SUB-VIEWS: CHAPTER SELECT, BRIEFING, SETTINGS ---------- */
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      align-items: flex-start;
+      width: 100%;
+      max-width: 980px;
+      animation: panelFade 0.25s ease-out;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(40px, 5vw, 62px);
+      letter-spacing: 5px;
+      margin: 0 0 6px 0;
+      color: var(--steel-light);
+      border-bottom: 2px solid var(--rust-red);
+      padding-bottom: 4px;
+      width: 100%;
+    }
+
+    .panel-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--steel-dim);
+      margin: 0 0 26px 0;
+    }
+
+    /* VHS Tape / Security Dossier Cards Grid */
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      width: 100%;
+      margin-bottom: 28px;
+    }
+
+    .tape-card {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid rgba(220, 216, 206, 0.16);
+      border-top: 4px solid var(--rust-red);
+      padding: 24px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .tape-card.ch2 {
+      border-top-color: #26b8c9;
+    }
+
+    .tape-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .tape-card:hover {
+      transform: translateY(-6px);
+      background: rgba(18, 21, 25, 0.96);
+      border-color: var(--rust-red);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.85), 0 0 22px rgba(184, 41, 35, 0.28);
+    }
+
+    .tape-card.ch2:hover {
+      border-color: #26b8c9;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.85), 0 0 22px rgba(38, 184, 201, 0.25);
+    }
+
+    /* VHS Cassette Reel Graphic Header */
+    .vhs-cassette-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #070809;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 12px;
+      margin-bottom: 18px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+
+    .tape-status {
+      color: #46e08b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tape-status::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #46e08b;
+      box-shadow: 0 0 8px #46e08b;
+    }
+
+    .tape-reels {
+      display: flex;
+      gap: 8px;
+    }
+
+    .reel {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px dashed var(--steel-dim);
+      transition: transform 0.6s linear;
+    }
+
+    .tape-card:hover .reel {
+      animation: spinReel 2.2s linear infinite;
+      border-color: var(--steel-light);
+    }
+
+    @keyframes spinReel {
+      to { transform: rotate(360deg); }
+    }
+
+    .chapter-num {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: var(--rust-red);
+      margin-bottom: 4px;
+    }
+
+    .tape-card.ch2 .chapter-num {
+      color: #26b8c9;
+    }
+
+    .chapter-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 3px;
+      margin: 0 0 10px 0;
+      color: #fff;
+    }
+
+    .chapter-desc {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #b4b0a6;
+      margin: 0 0 22px 0;
+    }
+
+    .tape-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--steel-light);
+    }
+
+    .insert-cta {
+      color: var(--amber-warn);
+      font-weight: bold;
+    }
+
+    .tape-card:hover .insert-cta {
+      text-decoration: underline;
+    }
+
+    /* Briefing & Settings Content Boxes */
+    .dossier-box {
+      background: var(--bg-panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-left: 4px solid var(--amber-warn);
+      padding: 22px 26px;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 24px;
+      line-height: 1.65;
+    }
+
+    .dossier-box p {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: #c8c4ba;
+    }
+
+    .dossier-box strong {
+      color: #fff;
+      letter-spacing: 1px;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+    }
+
+    .control-item {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 12px;
+    }
+
+    .control-item b {
+      color: var(--amber-warn);
+    }
+
+    /* Settings Sliders & Toggles */
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 15px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    input[type="range"] {
+      accent-color: var(--rust-red);
+      width: 170px;
+      cursor: pointer;
+    }
+
+    .toggle-btn {
+      background: #14171a;
+      color: var(--steel-light);
+      border: 1px solid var(--rust-red);
+      padding: 6px 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 2px;
+      cursor: pointer;
+    }
+
+    .toggle-btn.on {
+      background: var(--rust-red);
+      color: #fff;
+    }
+
+    /* Back Button */
+    .back-btn {
+      background: rgba(15, 18, 21, 0.85);
+      border: 1px solid rgba(220, 216, 206, 0.3);
+      color: var(--steel-light);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 26px;
+      letter-spacing: 4px;
+      padding: 8px 28px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--rust-red);
+      border-color: var(--rust-red);
+      color: #fff;
+      transform: translateX(-4px);
+    }
+
+    /* Bottom Footer & Audio Prompt */
+    #bottom-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 32px;
+      right: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--steel-dim);
+      z-index: 15;
+    }
+
+    #audio-pill {
+      pointer-events: auto;
+      background: rgba(15, 18, 21, 0.8);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--steel-light);
+      padding: 5px 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+    }
+
+    #audio-pill:hover {
+      border-color: var(--rust-red);
+    }
+
+    /* ---------- VHS TAPE LOADING TRANSITION OVERLAY ---------- */
+    #tape-loader {
+      position: fixed;
+      inset: 0;
+      background: #020304;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    #tape-loader.active {
+      display: flex;
+    }
+
+    .vhs-play-text {
+      font-size: clamp(28px, 4vw, 46px);
+      color: #46e08b;
+      letter-spacing: 6px;
+      margin-bottom: 12px;
+      text-shadow: 0 0 14px rgba(70, 224, 139, 0.5);
+    }
+
+    .vhs-sub-text {
+      font-size: 14px;
+      color: var(--steel-dim);
+      letter-spacing: 3px;
+    }
+
+    .vhs-bar {
+      width: min(340px, 80vw);
+      height: 4px;
+      background: #14181c;
+      margin-top: 22px;
+      overflow: hidden;
+    }
+
+    .vhs-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--rust-red);
+      transition: width 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (max-width: 768px) {
+      #ui-layer { padding: 0 6vw; }
+      #shadow-entity { right: -12vw; opacity: 0.55; }
+      #vhs-hud, #bottom-bar { left: 18px; right: 18px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Atmospheric Layers -->
+  <div id="backdrop"></div>
+  <div id="light-cone"></div>
+  <canvas id="dust-canvas"></canvas>
+
+  <!-- Lurking Silhouette & Tracking Red Eyes in the Dark -->
+  <div id="shadow-entity" aria-hidden="true">
+    <div class="entity-silhouette">
+      <div class="entity-head">
+        <div class="eye-socket left"><div class="pupil" id="pupil-l"></div></div>
+        <div class="eye-socket right"><div class="pupil" id="pupil-r"></div></div>
+        <div class="entity-grin"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VHS & CRT Overlays -->
+  <div id="vignette"></div>
+  <div id="crt-scanlines"></div>
+
+  <!-- Top Camcorder Telemetry -->
+  <div id="vhs-hud">
+    <div class="rec-indicator"><span class="rec-dot"></span> REC // ARCHIVE TERMINAL</div>
+    <div id="vhs-clock">DEC 04 2026 &nbsp; 00:00:00</div>
+  </div>
+
+  <!-- Main Interface -->
+  <main id="ui-layer">
+
+    <!-- VIEW 1: PRIMARY MAIN MENU -->
+    <section id="view-main" class="view-panel active">
+      <div class="facility-badge">SECTOR 09 // CONTAINMENT ARCHIVE</div>
+      <h1 class="game-title">BASEMENT<span>ESCAPE</span></h1>
+      <p class="subtitle">RECOVERED SURVEILLANCE TAPES // DR. HALE INVESTIGATION</p>
+
+      <nav class="menu-nav" aria-label="Main Menu">
+        <button class="menu-btn" id="btn-play">
+          PLAY <span class="btn-tag">2 TAPES</span>
+        </button>
+        <button class="menu-btn" id="btn-briefing">
+          HOW TO PLAY
+        </button>
+        <button class="menu-btn" id="btn-settings">
+          SETTINGS
+        </button>
+      </nav>
+    </section>
+
+    <!-- VIEW 2: CHAPTER SELECT (VHS ARCHIVE) -->
+    <section id="view-chapters" class="view-panel">
+      <h2 class="panel-header">SELECT SURVEILLANCE TAPE</h2>
+      <p class="panel-sub">CHOOSE A RECOVERED RECORDING TO INITIALIZE PLAYBACK</p>
+
+      <div class="chapter-grid">
+        <!-- CHAPTER 1 CARD -->
+        <button class="tape-card ch1" onclick="launchChapter('chapter1.html', 'TAPE 01 // THE CELLAR')">
+          <div>
+            <div class="vhs-cassette-strip">
+              <span class="tape-status">AVAILABLE // TAPE 01</span>
+              <div class="tape-reels"><span class="reel"></span><span class="reel"></span></div>
+            </div>
+            <div class="chapter-num">CHAPTER 01</div>
+            <h3 class="chapter-title">THE CELLAR</h3>
+            <p class="chapter-desc">
+              Awaken in the locked cellar. Solve Dr. Hale's riddles, restore the generator, and survive Subject 09.
+            </p>
+          </div>
+          <div class="tape-footer">
+            <span>FILE: chapter1.html</span>
+            <span class="insert-cta">▸ INSERT TAPE</span>
+          </div>
+        </button>
+
+        <!-- CHAPTER 2 CARD -->
+        <button class="tape-card ch2" onclick="launchChapter('chapter2.html', 'TAPE 02 // DEEP CONTAINMENT')">
+          <div>
+            <div class="vhs-cassette-strip">
+              <span class="tape-status">AVAILABLE // TAPE 02</span>
+              <div class="tape-reels"><span class="reel"></span><span class="reel"></span></div>
+            </div>
+            <div class="chapter-num">CHAPTER 02</div>
+            <h3 class="chapter-title">DEEP CONTAINMENT</h3>
+            <p class="chapter-desc">
+              Descend into the flooded cryo-vaults of Sector B. Outsmart Subject 10 and reach the surface freight lift.
+            </p>
+          </div>
+          <div class="tape-footer">
+            <span>FILE: chapter2.html</span>
+            <span class="insert-cta">▸ INSERT TAPE</span>
+          </div>
+        </button>
+      </div>
+
+      <button class="back-btn" id="btn-back-chapters">◂ RETURN TO MENU</button>
+    </section>
+
+    <!-- VIEW 3: HOW TO PLAY / FACILITY BRIEFING -->
+    <section id="view-briefing" class="view-panel">
+      <h2 class="panel-header">CONTAINMENT PROTOCOL & CONTROLS</h2>
+      <p class="panel-sub">MANDATORY SURVIVAL BRIEFING FOR SUB-LEVEL PERSONNEL</p>
+
+      <div class="dossier-box">
+        <p><strong>OBJECTIVE:</strong> Explore the abandoned subterranean complex, decode Dr. Hale's security terminals, restore auxiliary power, and escape before oxygen reserves fail or containment specimens locate you.</p>
+        <p><strong>WARNING — ACOUSTIC & LIGHT SENSITIVITY:</strong> Specimens hunt by sound and light. Sprinting through flooded corridors or shining your flashlight beam directly onto Subject 10 will provoke aggressive pursuit.</p>
+
+        <div class="control-grid">
+          <div class="control-item"><b>[W A S D]</b> — Move / Wade</div>
+          <div class="control-item"><b>[SHIFT]</b> — Sprint (Drains Stamina)</div>
+          <div class="control-item"><b>[E]</b> — Interact / Collect / Hack</div>
+          <div class="control-item"><b>[F]</b> — Toggle Flashlight</div>
+          <div class="control-item"><b>[CLICK / SPACE]</b> — Fire Weapon</div>
+          <div class="control-item"><b>[ESC / P]</b> — Pause Simulation</div>
+        </div>
+      </div>
+
+      <button class="back-btn" id="btn-back-briefing">◂ RETURN TO MENU</button>
+    </section>
+
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view-panel">
+      <h2 class="panel-header">TERMINAL CONFIGURATION</h2>
+      <p class="panel-sub">ADJUST AUDIO OUTPUT AND CRT DISPLAY INTERFERENCE</p>
+
+      <div class="dossier-box">
+        <div class="setting-row">
+          <span>MASTER AUDIO VOLUME</span>
+          <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.7">
+        </div>
+        <div class="setting-row">
+          <span>CRT / VHS SCANLINE INTENSITY</span>
+          <input type="range" id="scan-slider" min="0" max="0.8" step="0.05" value="0.38">
+        </div>
+        <div class="setting-row">
+          <span>AMBIENT FACILITY HUM</span>
+          <button class="toggle-btn on" id="btn-drone-toggle">ENABLED</button>
+        </div>
+      </div>
+
+      <button class="back-btn" id="btn-back-settings">◂ RETURN TO MENU</button>
+    </section>
+
+  </main>
+
+  <!-- Bottom Telemetry & Audio Toggle -->
+  <div id="bottom-bar">
+    <span>BUILD v2.04 // SUB-LEVEL ARCHIVE</span>
+    <button id="audio-pill">🔊 AMBIENT HUM: STANDBY</button>
+  </div>
+
+  <!-- VHS Tape Loading Transition -->
+  <div id="tape-loader">
+    <div class="vhs-play-text">▶ PLAY // LOADING TAPE</div>
+    <div class="vhs-sub-text" id="loader-label">INITIALIZING RECORDING...</div>
+    <div class="vhs-bar"><div class="vhs-bar-fill" id="loader-bar"></div></div>
+  </div>
+
+  <script>
+    /* ---------- WEB AUDIO API PROCEDURAL HORROR SFX & DRONE ---------- */
+    let audioCtx = null;
+    let masterGain = null;
+    let droneGain = null;
+    let droneEnabled = true;
+    let audioUnlocked = false;
+
+    function initAudio() {
+      if (audioUnlocked) {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = parseFloat(document.getElementById('vol-slider').value);
+        masterGain.connect(audioCtx.destination);
+
+        // Low ominous industrial basement drone
+        droneGain = audioCtx.createGain();
+        droneGain.gain.value = droneEnabled ? 0.14 : 0;
+        droneGain.connect(masterGain);
+
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.value = 42;
+        osc2.type = 'sine';
+        osc2.frequency.value = 55;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 135;
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(droneGain);
+
+        osc1.start();
+        osc2.start();
+
+        audioUnlocked = true;
+        updateAudioPill();
+      } catch (e) {
+        console.warn('Web Audio unavailable:', e);
+      }
+    }
+
+    // Subtle mechanical relay tick on button hover
+    function playHoverTick() {
+      if (!audioUnlocked || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    // Heavy metallic clank / VHS deck engagement on click
+    function playSelectClank(heavy = false) {
+      if (!audioUnlocked || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = heavy ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(heavy ? 160 : 240, now);
+      osc.frequency.exponentialRampToValueAtTime(heavy ? 36 : 58, now + (heavy ? 0.28 : 0.12));
+
+      gain.gain.setValueAtTime(heavy ? 0.35 : 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.3 : 0.13));
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + (heavy ? 0.32 : 0.14));
+    }
+
+    function updateAudioPill() {
+      const pill = document.getElementById('audio-pill');
+      if (!audioUnlocked) {
+        pill.textContent = '🔇 CLICK ANYWHERE FOR AUDIO';
+      } else {
+        pill.textContent = droneEnabled ? '🔊 AMBIENT HUM: ACTIVE' : '🔈 AMBIENT HUM: MUTED';
+      }
+    }
+
+    // Unlock audio on first pointer or key interaction
+    ['pointerdown', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, () => initAudio(), { once: true });
+    });
+
+    document.getElementById('audio-pill').addEventListener('click', () => {
+      initAudio();
+      droneEnabled = !droneEnabled;
+      if (droneGain) droneGain.gain.value = droneEnabled ? 0.14 : 0;
+      document.getElementById('btn-drone-toggle').textContent = droneEnabled ? 'ENABLED' : 'MUTED';
+      document.getElementById('btn-drone-toggle').classList.toggle('on', droneEnabled);
+      playSelectClank(false);
+      updateAudioPill();
+    });
+
+    /* ---------- VIEW NAVIGATION ---------- */
+    const views = {
+      main: document.getElementById('view-main'),
+      chapters: document.getElementById('view-chapters'),
+      briefing: document.getElementById('view-briefing'),
+      settings: document.getElementById('view-settings')
+    };
+
+    function showView(name) {
+      Object.values(views).forEach(v => v.classList.remove('active'));
+      views[name].classList.add('active');
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('chapters');
+    });
+    document.getElementById('btn-briefing').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('briefing');
+    });
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('settings');
+    });
+
+    document.getElementById('btn-back-chapters').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('main');
+    });
+    document.getElementById('btn-back-briefing').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('main');
+    });
+    document.getElementById('btn-back-settings').addEventListener('click', () => {
+      playSelectClank(false);
+      showView('main');
+    });
+
+    // Attach hover sound effects to all interactive buttons & cards
+    document.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('mouseenter', () => playHoverTick());
+    });
+
+    /* ---------- SETTINGS CONTROLS ---------- */
+    document.getElementById('vol-slider').addEventListener('input', (e) => {
+      initAudio();
+      if (masterGain) masterGain.gain.value = parseFloat(e.target.value);
+    });
+
+    document.getElementById('scan-slider').addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--scan-opacity', e.target.value);
+    });
+
+    document.getElementById('btn-drone-toggle').addEventListener('click', (e) => {
+      initAudio();
+      droneEnabled = !droneEnabled;
+      if (droneGain) droneGain.gain.value = droneEnabled ? 0.14 : 0;
+      e.target.textContent = droneEnabled ? 'ENABLED' : 'MUTED';
+      e.target.classList.toggle('on', droneEnabled);
+      playSelectClank(false);
+      updateAudioPill();
+    });
+
+    /* ---------- VHS TAPE LAUNCH TRANSITION ---------- */
+    function launchChapter(targetFile, label) {
+      initAudio();
+      playSelectClank(true);
+
+      const loader = document.getElementById('tape-loader');
+      const loaderLabel = document.getElementById('loader-label');
+      const loaderBar = document.getElementById('loader-bar');
+
+      loaderLabel.textContent = `INSERTING ${label}...`;
+      loader.classList.add('active');
+
+      // Trigger progress bar animation
+      requestAnimationFrame(() => {
+        loaderBar.style.width = '100%';
+      });
+
+      setTimeout(() => {
+        window.location.href = targetFile;
+      }, 1150);
+    }
+
+    /* ---------- SHADOW ENTITY EYE TRACKING ---------- */
+    const pupilL = document.getElementById('pupil-l');
+    const pupilR = document.getElementById('pupil-r');
+    const entityWrap = document.getElementById('shadow-entity');
+
+    window.addEventListener('mousemove', (e) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+
+      const eyeX = Math.max(-6, Math.min(6, nx * 6));
+      const eyeY = Math.max(-3, Math.min(3, ny * 3));
+
+      pupilL.style.transform = `translate(${eyeX}px, ${eyeY}px)`;
+      pupilR.style.transform = `translate(${eyeX}px, ${eyeY}px)`;
+      entityWrap.style.transform = `translate(${nx * -10}px, ${ny * -6}px)`;
+    });
+
+    /* ---------- LIVE VHS TIMECODE CLOCK ---------- */
+    const clockEl = document.getElementById('vhs-clock');
+    function updateClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      clockEl.innerHTML = `CAM-04 // SECTOR B &nbsp; ${timeStr}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    /* ---------- FLOATING DUST MOTES PARTICLE SYSTEM ---------- */
+    const canvas = document.getElementById('dust-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const motes = Array.from({ length: 65 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 1.8 + 0.5,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: -Math.random() * 0.35 - 0.08,
+      a: Math.random() * 0.45 + 0.1
+    }));
+
+    function animateDust() {
+      ctx.clearRect(0, 0, width, height);
+      for (const m of motes) {
+        m.x += m.vx;
+        m.y += m.vy;
+        if (m.y < -10) { m.y = height + 10; m.x = Math.random() * width; }
+        if (m.x < -10) m.x = width + 10;
+        if (m.x > width + 10) m.x = -10;
+
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(215, 205, 190, ${m.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(animateDust);
+    }
+    animateDust();
+  </script>
+</body>
+</html>
